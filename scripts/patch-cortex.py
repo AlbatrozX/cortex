@@ -95,7 +95,7 @@ def main() -> int:
         return 2
     src, out = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
     apktool = os.environ.get("APKTOOL_JAR", "apktool.jar")
-    for tool in ("java", "zipalign", "apksigner", "aapt"):
+    for tool in ("java", "zipalign", "apksigner", "aapt", "aapt2"):
         if not shutil.which(tool):
             raise SystemExit(f"outil manquant dans le PATH : {tool}")
     keystore = os.environ.get("KEYSTORE", "")
@@ -108,7 +108,25 @@ def main() -> int:
         run(["java", "-jar", apktool, "d", "-f", "-o", decoded, src])
         code, name = patch_manifest(decoded)
         print(f"version patchée : {name} (versionCode {code})")
-        run(["java", "-jar", apktool, "b", "-o", rebuilt, decoded])
+        # NE PAS reconstruire tout l'APK avec apktool : aapt2 échoue au
+        # linking des ressources Cortex (styles enum en raw string,
+        # "failed linking references", run 50903185305). On compile
+        # uniquement le manifest, contre android.jar + l'APK officiel
+        # comme source de symboles de ressources.
+        badging = subprocess.run(["aapt", "dump", "badging", src],
+                                 capture_output=True, text=True, check=True).stdout
+        min_sdk = re.search(r"sdkVersion:'(\d+)'", badging).group(1)
+        target_sdk = re.search(r"targetSdkVersion:'(\d+)'", badging).group(1)
+        import glob
+        sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or ""
+        jars = sorted(glob.glob(os.path.join(sdk, "platforms", "android-*", "android.jar"))) if sdk else []
+        if not jars:
+            raise SystemExit("android.jar introuvable (ANDROID_HOME/platforms/android-*/android.jar)")
+        run(["aapt2", "link", "-o", rebuilt,
+             "-I", jars[-1], "-I", src,
+             "--manifest", os.path.join(decoded, "AndroidManifest.xml"),
+             "--min-sdk-version", min_sdk, "--target-sdk-version", target_sdk,
+             "--version-code", code, "--version-name", name])
 
         # Réinjecter uniquement le manifest binaire dans l'APK officiel
         with zipfile.ZipFile(rebuilt) as z:
