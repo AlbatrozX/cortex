@@ -1,0 +1,107 @@
+name: Patch Cortex + Release APK
+
+# Automatique : chaque jour, si une nouvelle version officielle de Cortex
+# (ssfuisu/cortex) existe et n'a pas encore sa Release ici, on télécharge
+# l'APK officiel, on le patche (Shizuku + CortexService exporté, voir
+# scripts/patch-cortex.py), on le signe et on publie la Release avec l'APK.
+# Déclenchable aussi à la main (onglet Actions > Run workflow).
+
+on:
+  schedule:
+    - cron: "17 5 * * *" # tous les jours ~05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dernière version officielle Cortex
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          json=$(gh api repos/ssfuisu/cortex/releases/latest)
+          tag=$(echo "$json" | jq -r .tag_name)
+          url=$(echo "$json" | jq -r '[.assets[] | select(.name | endswith(".apk"))][0].browser_download_url')
+          version="${tag#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Officielle : $tag -> $url"
+          if gh release view "v$version-shizuku" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release v$version-shizuku déjà publiée, rien à faire."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Télécharger l'APK officiel + apktool
+        if: steps.upstream.outputs.exists == 'false'
+        run: |
+          curl -fsSL -o Cortex-officiel.apk "${{ steps.upstream.outputs.url }}"
+          curl -fsSL -o apktool.jar \
+            https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar
+          ls -lh Cortex-officiel.apk apktool.jar
+
+      - uses: actions/setup-java@v4
+        if: steps.upstream.outputs.exists == 'false'
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Signature (secret GitHub si présent, sinon éphémère)
+        id: signing
+        if: steps.upstream.outputs.exists == 'false'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/cortex.keystore"
+            echo "stable=true" >> "$GITHUB_OUTPUT"
+            echo "Signature stable (secret KEYSTORE_BASE64) : mise à jour par-dessus possible."
+          else
+            keytool -genkeypair -keystore "$RUNNER_TEMP/cortex.keystore" \
+              -alias cortex -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass cortex -keypass cortex \
+              -dname "CN=Cortex Shizuku (ephemere)"
+            echo "stable=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Aucun secret KEYSTORE_BASE64 : signature éphémère, APK NON installable par-dessus la version installée. Voir README, section Signature."
+          fi
+
+      - name: Patcher, signer, vérifier
+        if: steps.upstream.outputs.exists == 'false'
+        env:
+          KEYSTORE: ${{ runner.temp }}/cortex.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'cortex' }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'cortex' }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'cortex' }}
+          APKTOOL_JAR: apktool.jar
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          export PATH="$BT:$PATH"
+          OUT="Cortex-${{ steps.upstream.outputs.version }}-Shizuku.apk"
+          python3 scripts/patch-cortex.py Cortex-officiel.apk "$OUT"
+          sha256sum "$OUT" > "$OUT.sha256"
+          cat "$OUT.sha256"
+
+      - name: Publier la Release
+        if: steps.upstream.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.upstream.outputs.version }}"
+          OUT="Cortex-$V-Shizuku.apk"
+          if [ "${{ steps.signing.outputs.stable }}" = "true" ]; then
+            NOTE="Signature stable : installable en mise à jour par-dessus la version patchée précédente, données conservées."
+          else
+            NOTE="⚠️ Signature éphémère (secret KEYSTORE_BASE64 absent) : NON installable par-dessus la version installée, désinstallation + sauvegarde requises. Voir README > Signature."
+          fi
+          gh release create "v$V-shizuku" "$OUT" "$OUT.sha256" \
+            --title "Cortex $V patché Shizuku+" \
+            --notes "APK officiel Cortex $V (ssfuisu/cortex, Apache-2.0) patché minimalement : permissions Shizuku/Shizuku+ API_V23, CortexService exporté, versionCode +1. Seul AndroidManifest.xml diffère de l'officiel.
+
+          $NOTE"

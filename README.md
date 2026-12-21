@@ -23,6 +23,30 @@
 
 ---
 
+## Fork: Shizuku-patched APK releases
+
+This fork adds a minimal patch so Cortex is detected and can be authorized by
+**Shizuku and its forks** (including Shizuku+), for shell bridges from the
+Cortex terminal.
+
+- `scripts/patch-cortex.py` patches the official APK manually. Only
+  `AndroidManifest.xml` changes: the Shizuku/Shizuku+ `API_V23` permissions,
+  `CortexService` exported for background relaunch, and `versionCode +1`.
+- `.github/workflows/patch-release.yml` checks every day (and can be run
+  manually): when a new official Cortex release appears, it downloads the
+  official APK, patches and signs it, then publishes it automatically in this
+  fork's [Releases](https://github.com/AlbatrozX/cortex/releases) with its
+  SHA-256 checksum.
+- For update-over-install with data preserved, signing must stay stable:
+  add the `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and
+  `KEY_PASSWORD` GitHub Actions secrets once. Without them, the workflow uses
+  an ephemeral key and warns in the release notes that the APK cannot be
+  installed over the previous patched build.
+
+The rest of this README is the upstream Cortex documentation.
+
+---
+
 ## What is Cortex?
 
 Cortex is a terminal app for Android. It puts **Ubuntu 26.04** on your phone, so you can use the

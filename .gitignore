@@ -21,3 +21,9 @@ __pycache__/
 *.p12
 *.pfx
 app/src/main/cpp/gosys/gosys_blob.h
+
+# Shizuku patch signing material: never commit
+*.pem
+*.key
+*.idsig
+.env
