@@ -23,6 +23,12 @@
 
 ---
 
+## Download the Shizuku-patched APK
+
+[![Patch Cortex + Release APK](https://github.com/AlbatrozX/cortex/actions/workflows/patch-release.yml/badge.svg)](https://github.com/AlbatrozX/cortex/actions/workflows/patch-release.yml) [![Latest Shizuku fork release](https://img.shields.io/github/v/release/AlbatrozX/cortex?label=Shizuku%20fork%20release&color=89b4fa&labelColor=1e1e2e)](https://github.com/AlbatrozX/cortex/releases/latest)
+
+**[Download the latest Shizuku-patched APK](https://github.com/AlbatrozX/cortex/releases/latest)** from this fork's Releases — signed with a stable key, so updates install over the previous version, with a SHA-256 checksum included.
+
 ## Fork: Shizuku-patched APK releases
 
 This fork adds a minimal patch so Cortex is detected and can be authorized by
@@ -72,9 +78,9 @@ So Cortex is not a plain Ubuntu terminal: it is real Ubuntu 26.04, made to run o
 
 ## Install
 
-1. Download **`Cortex-arm64-v8a-signed.apk`** from the
-   [latest release](https://github.com/ssfuisu/cortex/releases/latest).
-   (Very old 32-bit phones: take `Cortex-armeabi-v7a-signed.apk` instead.)
+1. Download **`Cortex-<version>-Shizuku.apk`** from the
+   [latest release of this fork](https://github.com/AlbatrozX/cortex/releases/latest).
+   (This fork publishes the Shizuku-patched build. For the unpatched upstream build instead, see [ssfuisu/cortex](https://github.com/ssfuisu/cortex/releases/latest).)
 2. Open the file on your phone and allow the install.
 3. Open Cortex. The first start takes a minute while Ubuntu is set up.
 
