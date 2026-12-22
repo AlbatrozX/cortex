@@ -49,6 +49,8 @@ Cortex terminal.
   an ephemeral key and warns in the release notes that the APK cannot be
   installed over the previous patched build.
 
+Prepared with AI assistance and tested by me.
+
 The rest of this README is the upstream Cortex documentation.
 
 ---
