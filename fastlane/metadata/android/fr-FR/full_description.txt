@@ -1,0 +1,25 @@
+Cortex est un terminal qui met Ubuntu 26.04 sur votre téléphone Android. Vous installez de vrais programmes Linux avec apt, exactement comme sur un ordinateur, et ils tournent à la pleine vitesse de votre téléphone.
+
+Pas de root. Pas de PRoot. Pas de machine virtuelle.
+
+La plupart des applications Linux pour téléphone ralentissent les programmes avec un outil appelé PRoot, qui se place entre chaque programme et Android. Cortex ne l’utilise pas. Les programmes Ubuntu tournent directement sur le processeur de votre téléphone, comme les applications Android. Une petite bibliothèque gère les quelques différences d’Android, par exemple l’endroit où sont gardés les fichiers.
+
+Ce que vous pouvez en faire :
+• Écrire du code : Python, Node.js, C, C++, Rust, Go, Java
+• Utiliser git et travailler sur vos projets
+• Faire tourner de petits serveurs et des robots (nginx, Redis, un robot Telegram)
+• Ouvrir un bureau avec fenêtres et un navigateur web
+• Vous connecter depuis votre ordinateur en SSH
+• Piloter votre téléphone depuis des scripts : notifications, presse-papiers, batterie, vibration, et plus
+
+Fonctions du terminal :
+• Onglets, volets partagés et sessions qui continuent en arrière-plan
+• Touches supplémentaires, gestes et sélection de texte au tactile
+• Thèmes de couleurs et polices personnalisées
+• Raccourcis clavier et souris
+
+Vos fichiers sont dans /sdcard, après autorisation de l’accès au stockage, donc vos projets sont là où les autres applications peuvent les voir. Tout le reste reste dans le bac à sable de l’application : Cortex ne peut modifier ni Android ni les autres applications, et sa désinstallation supprime tout ce qu’il a installé.
+
+Il faut Android 7.0 ou plus récent. Le premier démarrage prend environ une minute, le temps qu’Ubuntu soit configuré.
+
+Cortex est un logiciel libre (licence Apache 2.0). Code source : https://github.com/ssfuisu/cortex
