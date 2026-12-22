@@ -1,3 +1,39 @@
+# Français
+
+# Sécurité
+
+## Signaler un problème
+
+Si vous trouvez un problème de sécurité dans Cortex, n’ouvrez pas de ticket public. Écrivez sur [Telegram](https://t.me/ratzgn), ou ouvrez un ticket disant seulement que vous avez trouvé quelque chose, et nous passerons en privé à partir de là. Je répondrai sous quelques jours et vous créditerai dans le journal des changements si vous le souhaitez.
+
+## Ce que Cortex peut et ne peut pas faire à votre téléphone
+
+**Cortex tourne dans le bac à sable de son application Android.** Tout ce qui est dans votre terminal (`apt`, `gcc`, un serveur que vous lancez) tourne comme l’utilisateur Android propre à l’application, avec les mêmes droits que l’application de terminal elle-même. Même avec `sudo` dans Ubuntu, le noyau ne voit toujours que l’utilisateur Android de l’application. Cela signifie :
+
+- Il ne peut modifier ni Android, ni la partition système, ni le chargeur de démarrage, ni les données privées des autres applications. Il ne peut pas installer de programmes sur le téléphone lui-même, seulement dans son propre stockage.
+- La désinstallation de l’application supprime tout ce qui est dans son propre stockage. Rien ne reste dans le système.
+- La seule exception est `/sdcard`, votre stockage partagé (Téléchargements, photos), et seulement après que vous avez autorisé l’accès au stockage dans Android. Là, des commandes comme `rm` peuvent supprimer vos fichiers. Soyez prudent avec les commandes qui touchent `/sdcard`.
+
+## Ce qui n’est pas une frontière de sécurité
+
+Cortex est fait pour être pratique, pas pour isoler des programmes non fiables les uns des autres. Tout ce qui tourne dans le terminal a les mêmes droits que le terminal. Donc :
+
+- N’exécutez pas de commandes ni de scripts auxquels vous ne faites pas confiance. Un script dans Cortex peut faire tout ce que Cortex peut faire : lire vos fichiers dans `/sdcard` (si vous avez autorisé l’accès), utiliser le réseau, supprimer votre environnement Ubuntu.
+- Le menu **Settings > Permissions** active des fonctions du téléphone pour vos scripts : notifications, presse-papiers, vibration, lampe torche, lecture de l’écran, saisie de texte, envoi d’événements d’entrée, et un service d’accessibilité qui peut lire et toucher l’écran pour vous. C’est le but de `cortex-api`, mais cela signifie aussi que tout script que vous lancez peut utiliser les fonctions que vous avez activées. N’activez que celles dont vous avez besoin, et désactivez-les quand vous avez fini.
+- Les serveurs que vous lancez (par exemple `nginx`, `ssh`, un serveur Python) écoutent sur le réseau de votre téléphone. Sur un Wi-Fi public, d’autres personnes peuvent essayer de s’y connecter. Utilisez des mots de passe, et arrêtez les serveurs quand vous n’en avez plus besoin.
+
+## D’où vient Ubuntu
+
+Le système Ubuntu de base est construit depuis les paquets officiels d’Ubuntu, vérifiés par leurs signatures, de la même façon qu’`apt` les vérifie. Cortex lui-même ne téléphone pas à la maison : il ne contacte que les serveurs dont vous avez besoin, comme les archives de paquets Ubuntu quand vous lancez `apt`.
+
+## Signature des versions
+
+Chaque APK de version est signé avec la même clé. Android refusera une mise à jour signée avec une clé différente, donc personne d’autre ne peut publier une fausse mise à jour de Cortex par-dessus la vôtre. Les clés de signature sont décrites dans [signing/README.md](signing/README.md) (en anglais).
+
+---
+
+# English
+
 # Security
 
 ## Reporting a problem
@@ -8,26 +44,22 @@ If you find a security problem in Cortex, please don't open a public issue. Writ
 
 **Cortex runs inside its Android app sandbox.** Everything inside your terminal (`apt`, `gcc`, a server you start) runs as the app's own Android user, with the same rights the terminal app itself has. Even when using `sudo` inside Ubuntu, the kernel still sees only the app's Android user. That means:
 
-- It cannot change Android, the system partition, the bootloader or other apps' private data. It cannot brick the phone. A broken package can break Cortex's own Ubuntu, and clearing the app's data (or reinstalling it) gives you a fresh one.
+- It cannot change Android, the system partition, the bootloader or other apps' private data. It cannot install programs on the phone itself, only inside its own storage.
 - Uninstalling the app removes everything in its own storage. Nothing is left in the system.
-- **Shared storage is the exception.** If you allow storage access, programs in Cortex can read, change and delete your files in `/sdcard` (photos, downloads, documents) just like a file manager can. A bad `rm` there is not undone by clearing data or uninstalling, and files programs create there stay after uninstalling.
-- Ubuntu's files live in the app's private storage (`/data/data/org.cortex.terminal`), which other apps cannot read. Your phone's shared storage (`/sdcard`) is only reachable after you allow it.
-- Packages come from Ubuntu's own mirrors and `apt` checks Ubuntu's signatures, the same as on a PC. Cortex ships Ubuntu's keyring and does not add any other package source.
+- The only exception is `/sdcard`, your shared storage (Downloads, photos), and only after you allow storage access in Android. There, commands like `rm` can delete your files. Be careful with commands that touch `/sdcard`.
 
-**Using `tsu` / `android-su` on rooted phones is separate.** Those explicit commands call the phone's Android `su` binary (Magisk, KernelSU, APatch) only when you ask for Android host root; Ubuntu's local `sudo` and `su` never invoke phone root.
+## What is not a security boundary
 
-## Permissions
+Cortex is made to be convenient, not to isolate untrusted programs from each other. Everything that runs in the terminal has the same rights as the terminal. So:
 
-| Permission | Why |
-|---|---|
-| `INTERNET`, `ACCESS_NETWORK_STATE` | `apt`, `git`, `curl` and every other network program. The app itself only talks to Ubuntu's mirrors (package lists and the fastest-mirror check) and to `api.github.com` (is there a new Cortex release). No analytics, no ads, no tracking. |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `WAKE_LOCK` | Keeps your sessions running when the app is in the background, with the notification you see. The wake lock is only taken when you turn it on in that notification. |
-| `POST_NOTIFICATIONS`, `VIBRATE` | The session notification, `notify-send` and `cortex-api` notifications, and the bell. |
-| `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` | `/sdcard` in the terminal. The app asks once at the start; say *Later* and everything else works, only `/sdcard` stays closed. |
-| `REQUEST_INSTALL_PACKAGES` | The in-app updater installs a newer Cortex APK, after you tap it. |
+- Don't run commands or scripts you don't trust. A script in Cortex can do everything Cortex can do: read your files in `/sdcard` (if you allowed access), use the network, delete your Ubuntu environment.
+- The **Settings > Permissions** menu turns on phone features for your scripts: notifications, clipboard, vibration, torch, reading the screen, typing text, sending input events, and an accessibility service that can read and tap the screen for you. That is the point of `cortex-api`, but it also means any script you run can use the features you turned on. Turn on only the ones you need, and turn them off when you are done.
+- Servers you start (for example `nginx`, `ssh`, a Python server) listen on your phone's network. On public Wi-Fi, other people can try to connect to them. Use passwords, and stop servers when you no longer need them.
 
-Cortex has no accessibility service, reads no contacts, SMS, location, camera or microphone, and the Files app entry only shows the Cortex home folder to the system file picker.
+## Where Ubuntu comes from
 
-## Checking a download
+The base Ubuntu system is built from the official Ubuntu packages, verified by their signatures, the same way `apt` verifies them. Cortex itself does not phone home: it only contacts the servers you need, like the Ubuntu package archives when you run `apt`.
 
-From 1.27.7 on, every release is built on GitHub's servers from the tagged source and comes with a build attestation and `SHA256SUMS.txt`. How to check both, and the signing key fingerprints, is in [signing/README.md](signing/README.md). The code is all here: the library that does the path mapping is [`app/src/main/cpp/hook`](app/src/main/cpp/hook) and the bootstrap ELF trampoline is [`app/src/main/cpp/cortex-exec.c`](app/src/main/cpp/cortex-exec.c).
+## Release signing
+
+Every release APK is signed with the same key. Android will refuse an update signed with a different key, so nobody else can publish a fake Cortex update over yours. The signing keys are described in [signing/README.md](signing/README.md).
