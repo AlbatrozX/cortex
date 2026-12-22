@@ -25,16 +25,18 @@
 
 ## Télécharger l’APK corrigé pour Shizuku
 
-**[Téléchargez le dernier APK corrigé pour Shizuku](https://github.com/AlbatrozX/cortex/releases/latest)** depuis les Releases de ce fork — signé avec une clé stable, donc les mises à jour s’installent par-dessus la version précédente, avec une somme de contrôle SHA-256 incluse.
+> **Vous cherchez Cortex Terminal détecté par Shizuku ?** Téléchargez l’APK corrigé depuis les Releases de ce dépôt : il est signé avec une clé stable et la somme SHA-256 est incluse.
 
-[![Corriger Cortex et publier l’APK](https://github.com/AlbatrozX/cortex/actions/workflows/patch-release.yml/badge.svg)](https://github.com/AlbatrozX/cortex/actions/workflows/patch-release.yml) [![Dernière version Shizuku du fork](https://img.shields.io/github/v/release/AlbatrozX/cortex?label=Version%20Shizuku%20du%20fork&color=89b4fa&labelColor=1e1e2e)](https://github.com/AlbatrozX/cortex/releases/latest)
+**[Téléchargez le dernier APK corrigé pour Shizuku](https://github.com/AlbatrozX/cortex-with-shizuku/releases/latest)** depuis les Releases de ce fork — signé avec une clé stable, donc les mises à jour s’installent par-dessus la version précédente, avec une somme de contrôle SHA-256 incluse.
+
+[![Corriger Cortex et publier l’APK](https://github.com/AlbatrozX/cortex-with-shizuku/actions/workflows/patch-release.yml/badge.svg)](https://github.com/AlbatrozX/cortex-with-shizuku/actions/workflows/patch-release.yml) [![Dernière version Shizuku du fork](https://img.shields.io/github/v/release/AlbatrozX/cortex-with-shizuku?label=Version%20Shizuku%20du%20fork&color=89b4fa&labelColor=1e1e2e)](https://github.com/AlbatrozX/cortex-with-shizuku/releases/latest)
 
 ## Fork : versions corrigées pour Shizuku
 
 Ce fork ajoute un correctif minimal pour que Cortex soit détecté et puisse être autorisé par **Shizuku et ses forks** (dont Shizuku+), pour les ponts shell depuis le terminal Cortex.
 
 - `scripts/patch-cortex.py` corrige manuellement l’APK officiel. Seul `AndroidManifest.xml` change : les permissions `API_V23` de Shizuku et Shizuku+, `CortexService` exporté pour le redémarrage en arrière-plan, et `versionCode +1`.
-- `.github/workflows/patch-release.yml` vérifie chaque jour (et peut être lancé manuellement) : quand une nouvelle version officielle de Cortex paraît, il télécharge l’APK officiel, le corrige et le signe, puis le publie automatiquement dans les [Releases de ce fork](https://github.com/AlbatrozX/cortex/releases), avec sa somme de contrôle SHA-256.
+- `.github/workflows/patch-release.yml` vérifie chaque jour (et peut être lancé manuellement) : quand une nouvelle version officielle de Cortex paraît, il télécharge l’APK officiel, le corrige et le signe, puis le publie automatiquement dans les [Releases de ce fork](https://github.com/AlbatrozX/cortex-with-shizuku/releases), avec sa somme de contrôle SHA-256.
 - Pour que l’installation par-dessus conserve les données, la signature doit rester stable : ajoutez une fois les secrets GitHub Actions `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` et `KEY_PASSWORD`. Sans eux, le workflow utilise une clé éphémère et avertit dans les notes de version que l’APK ne peut pas être installé par-dessus la version corrigée précédente.
 
 Préparé avec l’aide d’une IA et testé par moi.
@@ -59,7 +61,7 @@ Cortex n’est donc pas un simple terminal Ubuntu : c’est Ubuntu 26.04 réel, 
 
 ## Installation
 
-1. Téléchargez **Cortex-&lt;version&gt;-Shizuku.apk** depuis la [dernière version de ce fork](https://github.com/AlbatrozX/cortex/releases/latest). (Ce fork publie la version corrigée pour Shizuku ; pour la version d’origine non corrigée, voir [ssfuisu/cortex](https://github.com/ssfuisu/cortex/releases/latest).)
+1. Téléchargez **Cortex-&lt;version&gt;-Shizuku.apk** depuis la [dernière version de ce fork](https://github.com/AlbatrozX/cortex-with-shizuku/releases/latest). (Ce fork publie la version corrigée pour Shizuku ; pour la version d’origine non corrigée, voir [ssfuisu/cortex](https://github.com/ssfuisu/cortex/releases/latest).)
 2. Ouvrez le fichier sur votre téléphone et autorisez l’installation.
 3. Ouvrez Cortex. Le premier démarrage prend environ une minute, le temps qu’Ubuntu soit configuré.
 
@@ -133,16 +135,18 @@ Licence Apache 2.0
 
 ## Download the Shizuku-patched APK
 
-**[Download the latest Shizuku-patched APK](https://github.com/AlbatrozX/cortex/releases/latest)** from this fork’s Releases — signed with a stable key, so updates install over the previous version, with a SHA-256 checksum included.
+> **Looking for Cortex Terminal detected by Shizuku?** Download the patched APK from this repository’s Releases: it is signed with a stable key and the SHA-256 checksum is included.
 
-[![Patch Cortex + Release APK](https://github.com/AlbatrozX/cortex/actions/workflows/patch-release.yml/badge.svg)](https://github.com/AlbatrozX/cortex/actions/workflows/patch-release.yml) [![Latest Shizuku fork release](https://img.shields.io/github/v/release/AlbatrozX/cortex?label=Shizuku%20fork%20release&color=89b4fa&labelColor=1e1e2e)](https://github.com/AlbatrozX/cortex/releases/latest)
+**[Download the latest Shizuku-patched APK](https://github.com/AlbatrozX/cortex-with-shizuku/releases/latest)** from this fork’s Releases — signed with a stable key, so updates install over the previous version, with a SHA-256 checksum included.
+
+[![Patch Cortex + Release APK](https://github.com/AlbatrozX/cortex-with-shizuku/actions/workflows/patch-release.yml/badge.svg)](https://github.com/AlbatrozX/cortex-with-shizuku/actions/workflows/patch-release.yml) [![Latest Shizuku fork release](https://img.shields.io/github/v/release/AlbatrozX/cortex-with-shizuku?label=Shizuku%20fork%20release&color=89b4fa&labelColor=1e1e2e)](https://github.com/AlbatrozX/cortex-with-shizuku/releases/latest)
 
 ## Fork: Shizuku-patched releases
 
 This fork adds a minimal patch so Cortex is detected and can be authorized by **Shizuku and its forks** (including Shizuku+), for shell bridges from the Cortex terminal.
 
 - `scripts/patch-cortex.py` patches the official APK manually. Only `AndroidManifest.xml` changes: the Shizuku/Shizuku+ `API_V23` permissions, `CortexService` exported for background relaunch, and `versionCode +1`.
-- `.github/workflows/patch-release.yml` checks every day (and can be run manually): when a new upstream Cortex release appears, it downloads the official APK, patches and signs it, then publishes it automatically in this fork’s [Releases](https://github.com/AlbatrozX/cortex/releases), with its SHA-256 checksum.
+- `.github/workflows/patch-release.yml` checks every day (and can be run manually): when a new upstream Cortex release appears, it downloads the official APK, patches and signs it, then publishes it automatically in this fork’s [Releases](https://github.com/AlbatrozX/cortex-with-shizuku/releases), with its SHA-256 checksum.
 - For update-over-install with data preserved, signing must stay stable: add the `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` GitHub Actions secrets once. Without them, the workflow uses an ephemeral key and warns in the release notes that the APK cannot be installed over the previous patched build.
 
 Prepared with AI assistance and tested by me.
@@ -167,7 +171,7 @@ So Cortex is not a plain Ubuntu terminal: it is real Ubuntu 26.04, made to run o
 
 ## Install
 
-1. Download **Cortex-&lt;version&gt;-Shizuku.apk** from this fork’s [latest release](https://github.com/AlbatrozX/cortex/releases/latest). (This fork publishes the Shizuku-patched build; for the unpatched upstream build, see [ssfuisu/cortex](https://github.com/ssfuisu/cortex/releases/latest).)
+1. Download **Cortex-&lt;version&gt;-Shizuku.apk** from this fork’s [latest release](https://github.com/AlbatrozX/cortex-with-shizuku/releases/latest). (This fork publishes the Shizuku-patched build; for the unpatched upstream build, see [ssfuisu/cortex](https://github.com/ssfuisu/cortex/releases/latest).)
 2. Open the file on your phone and allow the installation.
 3. Open Cortex. The first start takes about a minute while Ubuntu is set up.
 
