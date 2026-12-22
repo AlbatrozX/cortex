@@ -1,0 +1,1 @@
+Terminal Ubuntu sur Android : de vrais paquets apt, à pleine vitesse, sans root.
