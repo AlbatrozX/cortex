@@ -102,7 +102,7 @@ Vous voulez un bureau avec fenêtres et un navigateur web ? Ouvrez le menu et to
 - Un problème ? Allez dans **Settings > Send a bug report** dans l’application, puis ouvrez un [ticket](https://github.com/ssfuisu/cortex/issues) et joignez le fichier.
 - Des questions : [Telegram](https://t.me/ratzgn)
 - Comment ça fonctionne à l’intérieur, en détail : [README technique](docs/TECHNICAL.md) (en anglais)
-- Ce qui a changé dans chaque version : [CHANGELOG](CHANGELOG.md) (en anglais)
+- Ce qui a changé dans chaque version : [CHANGELOG](CHANGELOG.md) (en anglais) · [Contribuer](CONTRIBUTING.md)
 
 ---
 
@@ -214,7 +214,7 @@ Want a desktop with windows and a web browser? Open the menu and tap **Desktop**
 - A problem? Go to **Settings > Send a bug report** in the app, then open an [issue](https://github.com/ssfuisu/cortex/issues) and attach the file.
 - Questions: [Telegram](https://t.me/ratzgn)
 - How it works inside, in detail: [Technical README](docs/TECHNICAL.md)
-- What changed in each version: [CHANGELOG](CHANGELOG.md)
+- What changed in each version: [CHANGELOG](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ---
 
