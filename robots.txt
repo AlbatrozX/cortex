@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://albatrozx.github.io/cortex-with-shizuku/sitemap.xml
