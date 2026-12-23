@@ -1,5 +1,7 @@
 # Français
 
+🇫🇷 FR — Page vitrine : https://albatrozx.github.io/cortex-with-shizuku/
+
 <p align="center">
   <img src="docs/icon.png" width="96" alt="Icône de Cortex Terminal" />
 </p>
@@ -109,6 +111,8 @@ Licence Apache 2.0
 ---
 
 # English
+
+🌐 EN — Project page: https://albatrozx.github.io/cortex-with-shizuku/
 
 <p align="center">
   <img src="docs/icon.png" width="96" alt="Cortex Terminal icon" />
