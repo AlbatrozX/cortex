@@ -63,7 +63,7 @@ PERMISSIONS = [
     "moe.shizuku.manager.permission.API_V23",
     "af.shizuku.plus.permission.API_V23",
 ]
-SERVICE = "app.cortex.terminal.CortexService"
+SERVICE_SUFFIX = "CortexService"
 
 
 def run(cmd, **kw):
@@ -85,9 +85,9 @@ def patch_manifest(xml):
         xml, n = re.subn(r"(<manifest\b[^>]*>)", r"\1\n" + tag, xml, count=1)
         if n == 0:
             raise SystemExit(f"balise <manifest> introuvable / <manifest> tag not found ({perm})")
-    m = re.search(r"<service\b[^>]*" + re.escape(SERVICE) + r"[^>]*>", xml)
+    m = re.search(r"<service\b[^>]*android:name=\"[^\"]*" + re.escape(SERVICE_SUFFIX) + r"\"[^>]*>", xml)
     if not m:
-        raise SystemExit(f"service {SERVICE} introuvable dans le manifeste / service {SERVICE} not found in the manifest")
+        raise SystemExit(f"service *{SERVICE_SUFFIX} introuvable dans le manifeste / service *{SERVICE_SUFFIX} not found in the manifest")
     tag = m.group(0)
     if 'android:exported="true"' not in tag:
         if "android:exported=" in tag:
