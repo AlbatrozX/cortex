@@ -1,0 +1,13 @@
+{
+  "tag_name": "v1.30.11-shizuku",
+  "name": "Cortex 1.30.11 patché Shizuku+ / Cortex 1.30.11 patched for Shizuku+",
+  "body": "Mise à jour Shizuku de ce fork. / Shizuku update from this fork.",
+  "assets": [
+    {
+      "name": "Cortex-1.30.11-Shizuku.apk",
+      "browser_download_url": "https://github.com/AlbatrozX/cortex-with-shizuku/releases/download/v1.30.11-shizuku/Cortex-1.30.11-Shizuku.apk",
+      "size": 34033269,
+      "digest": "sha256:7766169dd5e6b5e8aa0f3b4d037bbe967c931409ae013663264c7de29b2d5ed0"
+    }
+  ]
+}
