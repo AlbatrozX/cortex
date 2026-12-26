@@ -126,7 +126,10 @@ def main():
 
     with tempfile.TemporaryDirectory() as tmp:
         decoded = os.path.join(tmp, "decoded")
-        run(["java", "-jar", apktool, "d", "-f", "-s", "-r", "-o", decoded, src], stdout=subprocess.DEVNULL)
+        decode_cmd = ["java", "-jar", apktool, "d", "-f", "-s"]
+        if os.environ.get("APKTOOL_FRAMEWORK"):
+            decode_cmd += ["--frame-path", os.environ["APKTOOL_FRAMEWORK"]]
+        run(decode_cmd + ["-o", decoded, src], stdout=subprocess.DEVNULL)
 
         manifest_path = os.path.join(decoded, "AndroidManifest.xml")
         xml = open(manifest_path, encoding="utf-8").read()
@@ -138,7 +141,10 @@ def main():
         open(yml_path, "w", encoding="utf-8").write(yml)
 
         rebuilt = os.path.join(tmp, "rebuilt.apk")
-        run(["java", "-jar", apktool, "b", decoded, "-o", rebuilt], stdout=subprocess.DEVNULL)
+        build_cmd = ["java", "-jar", apktool, "b"]
+        if os.environ.get("APKTOOL_FRAMEWORK"):
+            build_cmd += ["--frame-path", os.environ["APKTOOL_FRAMEWORK"]]
+        run(build_cmd + [decoded, "-o", rebuilt], stdout=subprocess.DEVNULL)
         with zipfile.ZipFile(rebuilt) as z:
             new_manifest = z.read("AndroidManifest.xml")
 
