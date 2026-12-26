@@ -11,7 +11,7 @@ Principe (celui prouvé sur le téléphone le 21/12/2026) :
          et ses forks, pour les passerelles shell) ;
        - CortexService exported=true (relance du service en arrière-plan
          sans ouvrir l’interface) ;
-       - versionCode +1 / versionName +0.0.1 (mise à jour par-dessus) ;
+       - versionCode +1, versionName officiel inchangé (mise à jour par-dessus) ;
   3. apktool reconstruit, mais on ne garde de la reconstruction QUE le
      AndroidManifest.xml binaire, réinjecté dans l’APK officiel d’origine :
      toutes les autres entrées restent identiques à l’officiel ;
@@ -37,10 +37,14 @@ Principle (the one proven on the phone on 2026-12-21):
          and its forks, for shell bridges);
        - CortexService exported=true (background service relaunch
          without opening the interface);
-       - versionCode +1 / versionName +0.0.1 (update over the previous version);
-  3. apktool rebuilds, but only the binary AndroidManifest.xml is kept
-     from the rebuild and reinjected into the original official APK:
-     every other entry stays identical to the official one;
+       - versionCode +1, official versionName unchanged (update over the
+       previous version);
+  3. aapt2 compiles only the manifest, against android.jar and the
+     official APK as the resource-symbol source, without rebuilding
+     resources (Apktool fails on some Cortex enum styles);
+  4. the built-in update address is replaced, at the same length, with
+     this fork's update.json feed, so the app never downloads the
+     official APK signed with a different key;
   4. zipalign + signing (keystore provided by the environment, never
      in the repository) + double verification (aapt + apksigner verify).
 
@@ -51,6 +55,8 @@ Usage:
 Required tools: java + apktool.jar (APKTOOL_JAR or ./apktool.jar),
 zipalign, apksigner, aapt (Android SDK build-tools, in the PATH).
 """
+import glob
+import hashlib
 import os
 import re
 import shutil
@@ -58,23 +64,20 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+import zlib
 
 PERMISSIONS = [
     "moe.shizuku.manager.permission.API_V23",
     "af.shizuku.plus.permission.API_V23",
 ]
 SERVICE_SUFFIX = "CortexService"
+OFFICIAL_UPDATE_URL = b"https://api.github.com/repos/ssfuisu/cortex/releases/latest"
+FORK_UPDATE_URL = b"https://albatrozx.github.io/cortex-with-shizuku/update.json"
+assert len(OFFICIAL_UPDATE_URL) == len(FORK_UPDATE_URL)
 
 
 def run(cmd, **kw):
     subprocess.run(cmd, check=True, **kw)
-
-
-def bump_version(name):
-    # 1.30.11 -> 1.30.12 (dernier nombre +1) / 1.30.11 -> 1.30.12 (last number +1)
-    parts = name.split(".")
-    parts[-1] = str(int(parts[-1]) + 1)
-    return ".".join(parts)
 
 
 def patch_manifest(xml):
@@ -104,10 +107,22 @@ def patch_yml(yml):
     if not code or not name:
         raise SystemExit("versionCode/versionName introuvables dans apktool.yml / versionCode/versionName not found in apktool.yml")
     new_code = str(int(code.group(1)) + 1)
-    new_name = bump_version(name.group(1).strip())
-    yml = re.sub(r"(versionCode:\s*)'?\d+'?", r"\g<1>'" + new_code + "'", yml, count=1)
-    yml = re.sub(r"(versionName:\s*)'?[^'\n]+'?", r"\g<1>'" + new_name + "'", yml, count=1)
-    return yml, new_name
+    # Garder le versionName officiel : le contrôle de mise à jour compare
+    # 1.40.1 installé à l'étiquette v1.40.1-shizuku, puis voit 1.40.2.
+    # Keep the official versionName for the same update comparison.
+    return yml, new_code, name.group(1).strip()
+
+
+def patch_dex(data: bytes) -> bytes:
+    count = data.count(OFFICIAL_UPDATE_URL)
+    if count != 1:
+        raise SystemExit(f"adresse de mise à jour officielle trouvée {count} fois dans classes.dex, 1 attendue / official update address found {count} times in classes.dex, expected 1")
+    patched = bytearray(data.replace(OFFICIAL_UPDATE_URL, FORK_UPDATE_URL))
+    # En-tête DEX : SHA-1 sur tout sauf magic + checksum, puis Adler32
+    # sur tout sauf magic + checksum + signature.
+    patched[12:32] = hashlib.sha1(patched[32:]).digest()
+    patched[8:12] = zlib.adler32(patched[12:]).to_bytes(4, "little")
+    return bytes(patched)
 
 
 def main():
@@ -118,7 +133,7 @@ def main():
     if not keystore or not os.path.isfile(keystore):
         raise SystemExit("KEYSTORE (fichier .keystore) requis, hors dépôt / KEYSTORE (.keystore file) required, outside the repository")
     apktool = os.environ.get("APKTOOL_JAR", "apktool.jar")
-    for tool in ("java", "zipalign", "apksigner", "aapt"):
+    for tool in ("java", "zipalign", "apksigner", "aapt", "aapt2"):
         if not shutil.which(tool):
             raise SystemExit(f"outil manquant dans le PATH : {tool} / tool missing from the PATH: {tool}")
     if not os.path.isfile(apktool):
@@ -137,34 +152,61 @@ def main():
 
         yml_path = os.path.join(decoded, "apktool.yml")
         yml = open(yml_path, encoding="utf-8").read()
-        yml, new_name = patch_yml(yml)
+        yml, new_code, new_name = patch_yml(yml)
         open(yml_path, "w", encoding="utf-8").write(yml)
 
-        rebuilt = os.path.join(tmp, "rebuilt.apk")
-        build_cmd = ["java", "-jar", apktool, "b"]
-        if os.environ.get("APKTOOL_FRAMEWORK"):
-            build_cmd += ["--frame-path", os.environ["APKTOOL_FRAMEWORK"]]
-        run(build_cmd + [decoded, "-o", rebuilt], stdout=subprocess.DEVNULL)
+        # Compiler uniquement le manifeste. Reconstruire toutes les
+        # ressources avec Apktool échoue sur les styles enum de Cortex
+        # (« expected enum but got (raw string) »), alors que l'APK
+        # officiel contient déjà les ressources et leurs symboles.
+        badging_src = subprocess.check_output(["aapt", "dump", "badging", src], text=True)
+        min_sdk = re.search(r"sdkVersion:'(\d+)'", badging_src).group(1)
+        target_sdk = re.search(r"targetSdkVersion:'(\d+)'", badging_src).group(1)
+        android_jar = os.environ.get("ANDROID_JAR", "")
+        if not android_jar:
+            sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or ""
+            jars = sorted(glob.glob(os.path.join(sdk, "platforms", "android-*", "android.jar"))) if sdk else []
+            android_jar = jars[-1] if jars else ""
+        if not android_jar or not os.path.isfile(android_jar):
+            raise SystemExit("android.jar introuvable (ANDROID_JAR ou ANDROID_HOME/platforms/android-*/android.jar) / android.jar not found")
+        rebuilt = os.path.join(tmp, "manifest-only.apk")
+        run(["aapt2", "link", "-o", rebuilt,
+             "-I", android_jar, "-I", src,
+             "--manifest", manifest_path,
+             "--min-sdk-version", min_sdk,
+             "--target-sdk-version", target_sdk,
+             "--version-code", new_code,
+             "--version-name", new_name])
         with zipfile.ZipFile(rebuilt) as z:
             new_manifest = z.read("AndroidManifest.xml")
 
-        # Réinjection dans l’APK officiel : seule cette entrée change. / Reinjection into the official APK: only this entry changes.
+        # Réinjection dans l'APK officiel : manifeste et adresse de mise
+        # à jour changent, tout le reste reste identique, compression
+        # d'origine comprise (bootstrap stocké sans compression).
         unsigned = os.path.join(tmp, "unsigned.apk")
+        dex_patched = False
         with zipfile.ZipFile(src) as zin, zipfile.ZipFile(unsigned, "w", zipfile.ZIP_DEFLATED) as zout:
             for item in zin.infolist():
                 if re.fullmatch(r"META-INF/.*\.(SF|RSA|DSA|EC|MF)", item.filename):
                     continue  # anciennes signatures / old signatures
-                data = new_manifest if item.filename == "AndroidManifest.xml" else zin.read(item.filename)
-                zout.writestr(item, data)
+                data = zin.read(item.filename)
+                if item.filename == "AndroidManifest.xml":
+                    data = new_manifest
+                elif item.filename == "classes.dex":
+                    data = patch_dex(data)
+                    dex_patched = True
+                zout.writestr(item, data, compress_type=item.compress_type)
+        if not dex_patched:
+            raise SystemExit("classes.dex introuvable dans l'APK officiel / classes.dex not found in the official APK")
 
         aligned = os.path.join(tmp, "aligned.apk")
         run(["zipalign", "-f", "-p", "4", unsigned, aligned])
         run([
             "apksigner", "sign",
             "--ks", keystore,
-            "--ks-pass", "pass:" + os.environ["KEYSTORE_PASSWORD"],
+            "--ks-pass", "env:KEYSTORE_PASSWORD",
             "--ks-key-alias", os.environ.get("KEY_ALIAS", "cortex"),
-            "--key-pass", "pass:" + os.environ.get("KEY_PASSWORD", os.environ["KEYSTORE_PASSWORD"]),
+            "--key-pass", "env:KEY_PASSWORD",
             "--out", dst, aligned,
         ])
 
@@ -176,7 +218,11 @@ def main():
             raise SystemExit(f"vérification échouée, permission absente : {perm} / verification failed, permission missing: {perm}")
     if new_name not in badging:
         raise SystemExit(f"vérification échouée, version {new_name} absente du badging / verification failed, version {new_name} missing from the badging")
-    print(f"OK : {dst} (version {new_name}, permissions Shizuku, CortexService exporté)")
+    with zipfile.ZipFile(dst) as z:
+        dex = z.read("classes.dex")
+    if FORK_UPDATE_URL not in dex or OFFICIAL_UPDATE_URL in dex:
+        raise SystemExit("vérification échouée, adresse de mise à jour du fork absente / verification failed, fork update address missing")
+    print(f"OK : {dst} (version {new_name}, code {new_code}, permissions Shizuku, CortexService exporté, mise à jour du fork)")
     print(f"OK: {dst} (version {new_name}, Shizuku permissions, CortexService exported)")
 
 
