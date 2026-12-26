@@ -80,14 +80,12 @@ jobs:
           curl -fL -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.12.1/apktool_2.12.1.jar
           echo "66cf4524a4a45a7f56567d08b2c9b6ec237bcdd78cee69fd4a59c8a0243aeafa  apktool.jar" | sha256sum -c -
 
-      - name: "Préparer le framework Android 36 / Set up Android 36 framework"
+      - name: "Préparer Android 35 / Set up Android 35"
         if: steps.upstream.outputs.exists == 'false'
         run: |
           set -euo pipefail
-          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" >/dev/null
-          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
-          mkdir -p "$RUNNER_TEMP/apktool-framework"
-          java -jar apktool.jar if "$ANDROID_HOME/platforms/android-36/android.jar" -p "$RUNNER_TEMP/apktool-framework"
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" >/dev/null
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
 
       - name: "Corriger et signer l’APK (Shizuku) / Patch and sign the APK (Shizuku)"
         if: steps.upstream.outputs.exists == 'false'
@@ -107,13 +105,14 @@ jobs:
           KEYSTORE="$RUNNER_TEMP/cortex-release.keystore"
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
           trap 'rm -f "$KEYSTORE"' EXIT
-          OUT="Cortex-${{ steps.upstream.outputs.version }}-Shizuku.apk"
-          KEYSTORE="$KEYSTORE" KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" KEY_ALIAS="${KEY_ALIAS:-cortex}" KEY_PASSWORD="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" APKTOOL_JAR="$PWD/apktool.jar" APKTOOL_FRAMEWORK="$RUNNER_TEMP/apktool-framework" python3 scripts/patch-cortex.py cortex-official.apk "$OUT"
+          OUT="Cortex-${{ steps.upstream.outputs.version }}-arm64-v8a-Shizuku.apk"
+          KEYSTORE="$KEYSTORE" KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" KEY_ALIAS="${KEY_ALIAS:-cortex}" KEY_PASSWORD="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" APKTOOL_JAR="$PWD/apktool.jar" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar" python3 scripts/patch-cortex.py cortex-official.apk "$OUT"
           "$BT/apksigner" verify --print-certs "$OUT" | head -5
           SHA=$(sha256sum "$OUT" | cut -d' ' -f1)
           echo "$SHA  $OUT" > "$OUT.sha256"
           echo "$SHA  $OUT" > SHA256SUMS.txt
           echo "apk=$OUT" >> "$GITHUB_OUTPUT"
+          echo "size=$(stat -c%s "$OUT")" >> "$GITHUB_OUTPUT"
           echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
           echo "stable=true" >> "$GITHUB_OUTPUT"
 
@@ -133,6 +132,43 @@ jobs:
             NOTE_FR="⚠ Signature éphémère (secrets de signature absents) : cette version ne s’installe PAS par-dessus une version patchée précédente. Désinstallez d’abord l’ancienne (données perdues), ou ajoutez les secrets KEYSTORE_* pour les prochaines."
             NOTE_EN="⚠ Ephemeral signing (signing secrets missing): this version does NOT install over a previous patched version. Uninstall the old one first (data lost), or add the KEYSTORE_* secrets for future versions."
           fi
-          printf '# Français\n\nPréparé avec l'"'"'aide d'"'"'une IA et testé par moi-même.\n\nAPK officiel Cortex %s (ssfuisu/cortex, Apache-2.0) patché minimalement : permissions Shizuku/Shizuku+ API_V23, CortexService exporté, versionCode +1. Seul AndroidManifest.xml diffère de l’officiel.\n\n%s\n\n---\n\n# English\n\nOfficial Cortex %s APK (ssfuisu/cortex, Apache-2.0) minimally patched: Shizuku/Shizuku+ API_V23 permissions, CortexService exported, versionCode +1. Only AndroidManifest.xml differs from the official APK.\n\n%s\n' "$V" "$NOTE_FR" "$V" "$NOTE_EN" > notes.md
+          printf '# Français\n\nPréparé avec l'"'"'aide d'"'"'une IA et testé par moi-même.\n\nAPK officiel Cortex %s (ssfuisu/cortex, Apache-2.0) patché minimalement : permissions Shizuku/Shizuku+ API_V23, CortexService exporté, versionCode +1. Seul AndroidManifest.xml diffère de l’officiel.\n\n%s\n\n---\n\n# English\n\nOfficial Cortex %s APK (ssfuisu/cortex, Apache-2.0) minimally patched: Shizuku/Shizuku+ API_V23 permissions, CortexService exported, versionCode +1, official versionName unchanged. Only AndroidManifest.xml and the built-in update address differ from the official APK, so the update button always downloads this fork's Shizuku build.\n\n%s\n' "$V" "$NOTE_FR" "$V" "$NOTE_EN" > notes.md
           printf "\nSHA-256 : %s.\n\n🇫🇷 FR — Page vitrine : https://albatrozx.github.io/cortex-with-shizuku/\n\nPrepared with the help of an AI and tested by myself.\n\n🌐 EN — Project page: https://albatrozx.github.io/cortex-with-shizuku/?lang=en\n" "${{ steps.sign.outputs.sha256 }}" >> notes.md
           gh release create "v$V-shizuku" "$APK" "$APK.sha256" SHA256SUMS.txt --title "Cortex $V patché Shizuku+ / Cortex $V patched for Shizuku+" --notes-file notes.md
+
+      - name: "Mettre à jour le flux de mise à jour / Update the update feed"
+        if: steps.upstream.outputs.exists == 'false'
+        env:
+          V: ${{ steps.upstream.outputs.version }}
+          APK: ${{ steps.sign.outputs.apk }}
+          SIZE: ${{ steps.sign.outputs.size }}
+          SHA: ${{ steps.sign.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
+          v, apk = os.environ["V"], os.environ["APK"]
+          feed = {
+              "tag_name": f"v{v}-shizuku",
+              "name": f"Cortex {v} patché Shizuku+ / Cortex {v} patched for Shizuku+",
+              "body": "Mise à jour Shizuku de ce fork. / Shizuku update from this fork.",
+              "assets": [{
+                  "name": apk,
+                  "browser_download_url": f"https://github.com/AlbatrozX/cortex-with-shizuku/releases/download/v{v}-shizuku/{apk}",
+                  "size": int(os.environ["SIZE"]),
+                  "digest": f"sha256:{os.environ['SHA']}",
+              }],
+          }
+          with open("update.json", "w", encoding="utf-8") as f:
+              json.dump(feed, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json SHA256SUMS.txt
+          if git diff --cached --quiet; then
+            echo "Flux déjà à jour / Feed already up to date."
+          else
+            git commit -m "Mettre à jour le flux Cortex $V Shizuku / Update the Cortex $V Shizuku feed"
+            git push
+          fi
