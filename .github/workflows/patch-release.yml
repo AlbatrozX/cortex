@@ -80,6 +80,14 @@ jobs:
           curl -fL -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.12.1/apktool_2.12.1.jar
           echo "66cf4524a4a45a7f56567d08b2c9b6ec237bcdd78cee69fd4a59c8a0243aeafa  apktool.jar" | sha256sum -c -
 
+      - name: "Préparer le framework Android 36 / Set up Android 36 framework"
+        if: steps.upstream.outputs.exists == 'false'
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" >/dev/null
+          mkdir -p "$RUNNER_TEMP/apktool-framework"
+          java -jar apktool.jar if "$ANDROID_HOME/platforms/android-36/android.jar" -p "$RUNNER_TEMP/apktool-framework"
+
       - name: "Corriger et signer l’APK (Shizuku) / Patch and sign the APK (Shizuku)"
         if: steps.upstream.outputs.exists == 'false'
         id: sign
@@ -99,7 +107,7 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
           trap 'rm -f "$KEYSTORE"' EXIT
           OUT="Cortex-${{ steps.upstream.outputs.version }}-Shizuku.apk"
-          KEYSTORE="$KEYSTORE" KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" KEY_ALIAS="${KEY_ALIAS:-cortex}" KEY_PASSWORD="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" APKTOOL_JAR="$PWD/apktool.jar" python3 scripts/patch-cortex.py cortex-official.apk "$OUT"
+          KEYSTORE="$KEYSTORE" KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" KEY_ALIAS="${KEY_ALIAS:-cortex}" KEY_PASSWORD="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" APKTOOL_JAR="$PWD/apktool.jar" APKTOOL_FRAMEWORK="$RUNNER_TEMP/apktool-framework" python3 scripts/patch-cortex.py cortex-official.apk "$OUT"
           "$BT/apksigner" verify --print-certs "$OUT" | head -5
           SHA=$(sha256sum "$OUT" | cut -d' ' -f1)
           echo "$SHA  $OUT" > "$OUT.sha256"
