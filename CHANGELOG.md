@@ -1,3 +1,23 @@
+# Français
+
+## Fork Shizuku de Lucas Soboul (AlbatrozX)
+
+Préparé avec l'aide d'une IA et testé par moi-même.
+
+Les versions corrigées pour Shizuku sont publiées dans les releases de ce dépôt, avec une signature stable et une empreinte SHA-256. Le journal détaillé du projet Cortex d’origine est conservé ci-dessous sans réécriture.
+
+---
+
+# English
+
+## Lucas Soboul’s Shizuku fork (AlbatrozX)
+
+Prepared with the help of an AI and tested by myself.
+
+The Shizuku-patched versions are published in this repository’s releases, with stable signing and a SHA-256 fingerprint. The detailed upstream Cortex changelog is preserved below without rewriting it.
+
+---
+
 # Changelog
 
 What changed in each version of Cortex Terminal, newest first. The release workflow takes the notes
