@@ -60,7 +60,7 @@ jobs:
             echo "run $APK_RUN" > tag.txt
           else
             # Without a tag, gh takes the latest release ($TAG is left unquoted for that)
-            gh release download $TAG --repo "$GITHUB_REPOSITORY" --pattern 'Cortex-arm64-v8a-signed.apk' --dir apks
+            gh release download $TAG --repo "$GITHUB_REPOSITORY" --pattern 'Cortex-*-Shizuku.apk' --dir apks
             gh release view $TAG --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName > tag.txt
           fi
           echo "Testing $(cat tag.txt)"
