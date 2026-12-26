@@ -126,7 +126,7 @@ def main():
 
     with tempfile.TemporaryDirectory() as tmp:
         decoded = os.path.join(tmp, "decoded")
-        run(["java", "-jar", apktool, "d", "-f", "-s", "-o", decoded, src], stdout=subprocess.DEVNULL)
+        run(["java", "-jar", apktool, "d", "-f", "-s", "-r", "-o", decoded, src], stdout=subprocess.DEVNULL)
 
         manifest_path = os.path.join(decoded, "AndroidManifest.xml")
         xml = open(manifest_path, encoding="utf-8").read()
